@@ -1,0 +1,55 @@
+{
+  "name": "folderguard",
+  "version": "2.0.0",
+  "description": "Industrial Grade Folder Protection",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "build:mac": "electron-builder --mac"
+  },
+  "keywords": [
+    "security",
+    "lock",
+    "folder"
+  ],
+  "author": "Pasan Hansaka",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "chokidar": "^3.6.0",
+    "keytar": "^7.9.0"
+  },
+  "devDependencies": {
+    "electron": "33.2.0",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.folderguard.app",
+    "productName": "FolderGuard",
+    "win": {
+      "icon": "icon.png",
+      "publisherName": "Pasan Hansaka",
+      "requestedExecutionLevel": "requireAdministrator",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "mac": {
+      "icon": "icon.png",
+      "category": "public.app-category.utilities",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "directories": {
+      "output": "dist"
+    }
+  }
+}

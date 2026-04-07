@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FolderGuard | Security Alert</title>
+    <style>
+        :root {
+            --bg-color: #1a1a2e;
+            --accent-color: #6c63ff;
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --danger: #ef4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            user-select: none;
+        }
+        
+        input {
+            user-select: auto;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100%;
+            padding: 2.5rem;
+            text-align: center;
+        }
+
+        .icon-container {
+            width: 80px;
+            height: 80px;
+            background: rgba(108, 99, 255, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            font-size: 2.5rem;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(108, 99, 255, 0.4); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 20px rgba(108, 99, 255, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(108, 99, 255, 0); }
+        }
+
+        h2 {
+            font-size: 1.4rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .folder-path {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-bottom: 2rem;
+            word-break: break-all;
+        }
+
+        input {
+            width: 100%;
+            padding: 1rem;
+            background: #2d2d44;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 10px rgba(108, 99, 255, 0.3);
+        }
+
+        .error {
+            color: var(--danger);
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+        }
+
+        button {
+            flex: 1;
+            padding: 1rem;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .unlock-btn {
+            background: var(--accent-color);
+            color: white;
+        }
+
+        .unlock-btn:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        .cancel-btn {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .cancel-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* PIN & Pattern Styles */
+        #pinGroup {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .pin-btn {
+            padding: 15px;
+            background: #2d2d44;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        .pin-btn:hover { background: #3d3d5c; }
+
+        #patternContainer {
+            background: #2d2d44;
+            border-radius: 15px;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="icon-container">🔒</div>
+        <h2 id="alertTitle">Access Denied</h2>
+        <div class="folder-path" id="folderName">Private Data</div>
+        
+        <div id="authArea">
+            <input type="password" id="passwordInput" placeholder="Enter Password" autofocus>
+            
+            <div id="pinArea" style="display: none;">
+                <input type="password" id="pinDisplay" placeholder="PIN" readonly style="letter-spacing: 8px;">
+                <div id="pinGroup">
+                    <button class="pin-btn" onclick="pressPin('1')">1</button>
+                    <button class="pin-btn" onclick="pressPin('2')">2</button>
+                    <button class="pin-btn" onclick="pressPin('3')">3</button>
+                    <button class="pin-btn" onclick="pressPin('4')">4</button>
+                    <button class="pin-btn" onclick="pressPin('5')">5</button>
+                    <button class="pin-btn" onclick="pressPin('6')">6</button>
+                    <button class="pin-btn" onclick="pressPin('7')">7</button>
+                    <button class="pin-btn" onclick="pressPin('8')">8</button>
+                    <button class="pin-btn" onclick="pressPin('9')">9</button>
+                    <button class="pin-btn" onclick="pressPin('C')" style="color: var(--danger)">C</button>
+                    <button class="pin-btn" onclick="pressPin('0')">0</button>
+                    <button class="pin-btn" onclick="pressPin('OK')" style="color: var(--accent-color)">OK</button>
+                </div>
+            </div>
+
+            <div id="patternArea" style="display: none;">
+                <div id="patternContainer">
+                    <canvas id="popupPatternCanvas" width="220" height="220"></canvas>
+                </div>
+            </div>
+
+            <div id="biometricArea" style="display: none;">
+                <div style="text-align: center; padding: 20px;">
+                    <div style="font-size: 50px; margin-bottom: 20px;">👤</div>
+                    <p style="font-size: 14px; color: var(--text-secondary);">Windows Hello Biometrics Active</p>
+                    <button class="unlock-btn" style="margin-top: 15px;" onclick="triggerBiometric()">Unlock with Fingerprint / Face</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="error" id="errorMsg">Incorrect Credential</div>
+
+        <div class="btn-group" id="btnGroup">
+            <button class="unlock-btn" id="unlockBtn">Unlock Item</button>
+            <button class="cancel-btn" id="cancelBtn">Cancel</button>
+        </div>
+        
+        <div style="margin-top: 2rem; font-size: 0.7rem; color: var(--text-secondary);">
+            FolderGuard Security Protocol Active
+        </div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+
+        let currentFolder = null;
+        const folderNameEl = document.getElementById('folderName');
+        const passwordInput = document.getElementById('passwordInput');
+        const unlockBtn = document.getElementById('unlockBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const errorMsg = document.getElementById('errorMsg');
+
+        ipcRenderer.on('show-popup', (event, item) => {
+            currentFolder = item;
+            folderNameEl.innerText = item.name;
+            passwordInput.value = '';
+            document.getElementById('pinDisplay').value = '';
+            errorMsg.style.display = 'none';
+            
+            const mode = item.authType || 'password';
+            document.getElementById('passwordInput').style.display = mode === 'password' ? 'block' : 'none';
+            document.getElementById('pinArea').style.display = mode === 'pin' ? 'block' : 'none';
+            document.getElementById('patternArea').style.display = mode === 'pattern' ? 'block' : 'none';
+            document.getElementById('biometricArea').style.display = mode === 'windows-hello' ? 'block' : 'none';
+            
+            document.getElementById('btnGroup').style.display = (mode === 'pin' || mode === 'windows-hello') ? 'none' : 'flex';
+
+            if (mode === 'password') passwordInput.focus();
+            if (mode === 'pattern') initPopupPattern();
+            if (mode === 'windows-hello') setTimeout(triggerBiometric, 500);
+        });
+
+        function pressPin(val) {
+            const display = document.getElementById('pinDisplay');
+            if (val === 'C') display.value = '';
+            else if (val === 'OK') {
+                if (display.value) submitAuth(display.value);
+            } else {
+                if (display.value.length < 6) display.value += val;
+            }
+        }
+
+        let patternPoints = [];
+        let drawing = false;
+
+        function initPopupPattern() {
+            const canvas = document.getElementById('popupPatternCanvas');
+            const ctx = canvas.getContext('2d');
+            const size = 220;
+            const points = [];
+            const radius = 8;
+            const gap = size / 4;
+
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    points.push({ x: gap + j * gap, y: gap + i * gap, id: i * 3 + j });
+                }
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, size, size);
+                points.forEach(p => {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+                    ctx.fillStyle = '#6c63ff';
+                    ctx.fill();
+                });
+
+                if (patternPoints.length > 0) {
+                    ctx.beginPath();
+                    ctx.strokeStyle = '#6c63ff';
+                    ctx.lineWidth = 6;
+                    ctx.moveTo(points[patternPoints[0]].x, points[patternPoints[0]].y);
+                    for (let i = 1; i < patternPoints.length; i++) {
+                        ctx.lineTo(points[patternPoints[i]].x, points[patternPoints[i]].y);
+                    }
+                    ctx.stroke();
+                }
+            }
+
+            canvas.onmousedown = (e) => { drawing = true; patternPoints = []; draw(); };
+            canvas.onmousemove = (e) => {
+                if (!drawing) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                points.forEach(p => {
+                    const dist = Math.sqrt((x - p.x) ** 2 + (y - p.y) ** 2);
+                    if (dist < 20 && !patternPoints.includes(p.id)) {
+                        patternPoints.push(p.id);
+                        draw();
+                    }
+                });
+            };
+            window.onmouseup = () => { 
+                if (drawing && patternPoints.length > 0) {
+                    drawing = false;
+                    setTimeout(() => submitAuth(patternPoints.join('-')), 300);
+                }
+            };
+            draw();
+        }
+
+        async function triggerBiometric() {
+            const result = await ipcRenderer.invoke('verify-biometric');
+            if (result.success) {
+                // If biometric passes, we use the secret token to unlock
+                submitAuth('WINDOWS_HELLO_SECRET');
+            } else {
+                errorMsg.innerText = result.message || "Biometric failed.";
+                errorMsg.style.display = 'block';
+            }
+        }
+
+        async function submitAuth(val) {
+            const res = await ipcRenderer.invoke('unlock-item', { 
+                path: currentFolder.path, 
+                password: val 
+            });
+
+            if (res.success) {
+                ipcRenderer.send('close-popup');
+            } else {
+                errorMsg.style.display = 'block';
+                if (currentFolder.authType === 'password') {
+                    passwordInput.value = '';
+                } else if (currentFolder.authType === 'pin') {
+                    document.getElementById('pinDisplay').value = '';
+                } else if (currentFolder.authType === 'pattern') {
+                    resetPopupPattern();
+                }
+            }
+        }
+
+        function resetPopupPattern() {
+            patternPoints = [];
+            initPopupPattern();
+        }
+
+        unlockBtn.addEventListener('click', () => {
+            submitAuth(passwordInput.value);
+        });
+
+        cancelBtn.addEventListener('click', () => {
+            ipcRenderer.send('close-popup');
+        });
+
+        // Enter key support
+        passwordInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') unlockBtn.click();
+        });
+
+        // Add shake animation style
+        const style = document.createElement('style');
+        style.innerHTML = `
+            .shake {
+                animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+            }
+            @keyframes shake {
+                10%, 90% { transform: translate3d(-1px, 0, 0); }
+                20%, 80% { transform: translate3d(2px, 0, 0); }
+                30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+                40%, 60% { transform: translate3d(4px, 0, 0); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

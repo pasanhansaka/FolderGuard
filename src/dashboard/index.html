@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FolderGuard</title>
+    <style>
+        :root {
+            /* Futuristic Light Theme */
+            --bg-body: #f1f5f9;
+            --bg-card: rgba(255, 255, 255, 0.7);
+            --bg-hover: rgba(255, 255, 255, 0.9);
+            --primary: #0891b2;
+            --primary-glow: rgba(8, 145, 178, 0.3);
+            --secondary: #9333ea;
+            --secondary-glow: rgba(147, 51, 234, 0.2);
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border: rgba(0, 0, 0, 0.05);
+            --glass-blur: blur(20px);
+            --shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05);
+        }
+
+        [data-theme="dark"] {
+            /* Futuristic Dark Theme */
+            --bg-body: #020617;
+            --bg-card: rgba(15, 23, 42, 0.6);
+            --bg-hover: rgba(30, 41, 59, 0.8);
+            --primary: #06b6d4;
+            --primary-glow: rgba(6, 182, 212, 0.4);
+            --secondary: #a855f7;
+            --secondary-glow: rgba(168, 85, 247, 0.3);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border: rgba(255, 255, 255, 0.1);
+            --shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', 'Inter', system-ui, -apple-system, sans-serif;
+            user-select: none;
+        }
+        
+        input {
+            user-select: auto;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated Mesh Background */
+        .mesh-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: 
+                radial-gradient(at 0% 0%, var(--primary-glow) 0, transparent 40%),
+                radial-gradient(at 100% 100%, var(--secondary-glow) 0, transparent 40%);
+            z-index: -1;
+            filter: blur(80px);
+            animation: mesh-drift 15s ease-in-out infinite alternate;
+        }
+
+        @keyframes mesh-drift {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.1) translate(2%, 2%); }
+        }
+
+        /* Titlebar */
+        .titlebar {
+            height: 36px;
+            background: rgba(0,0,0,0.1);
+            backdrop-filter: var(--glass-blur);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            -webkit-app-region: drag;
+            border-bottom: 1px solid var(--border);
+            z-index: 1000;
+        }
+
+        .titlebar-title {
+            padding-left: 18px;
+            font-size: 13px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            letter-spacing: -0.01em;
+        }
+
+        .theme-toggle {
+            -webkit-app-region: no-drag;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 4px 12px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-right: 10px;
+            transition: 0.2s;
+        }
+        .theme-toggle:hover { background: var(--bg-hover); border-color: var(--primary); }
+
+        .window-controls {
+            display: flex;
+            -webkit-app-region: no-drag;
+            height: 100%;
+        }
+
+        .window-controls button {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            width: 45px;
+            height: 100%;
+            cursor: pointer;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .window-controls button:hover { background: rgba(255,255,255,0.1); }
+        .window-controls .close-btn:hover { background: #ef4444; color: white; }
+
+        /* Floating Header */
+        .header {
+            margin: 15px 20px;
+            height: 64px;
+            background: var(--bg-card);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            display: flex;
+            padding: 6px;
+            box-shadow: var(--shadow);
+            z-index: 500;
+            position: relative;
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            border-radius: 14px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        .tab-btn span { font-size: 18px; }
+
+        .tab-btn:hover { color: var(--text-primary); background: rgba(255,255,255,0.05); }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 4px 15px var(--primary-glow);
+        }
+
+        [data-theme="dark"] .tab-btn.active { color: #020617; }
+
+        /* Main Content */
+        .content {
+            flex: 1;
+            padding: 0 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .tab-content {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .tab-content.active { display: flex; }
+
+        /* Modernized List */
+        .data-header {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            padding: 10px 25px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
+        .data-list {
+            flex: 1;
+            overflow-y: auto;
+            padding-bottom: 80px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Scrollbar */
+        .data-list::-webkit-scrollbar { width: 6px; }
+        .data-list::-webkit-scrollbar-track { background: transparent; }
+        .data-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+        .data-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            padding: 18px 25px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            align-items: center;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: var(--glass-blur);
+        }
+
+        .data-row:hover {
+            transform: translateY(-2px) scale(1.01);
+            background: var(--bg-hover);
+            border-color: var(--primary);
+            box-shadow: 0 10px 25px -5px var(--shadow), 0 0 15px var(--primary-glow);
+        }
+
+        .path-cell {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+        }
+
+        .prop-icons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .prop-icons span {
+            cursor: pointer;
+            width: 28px; height: 28px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 8px;
+            background: rgba(0,0,0,0.03);
+            transition: 0.2s;
+        }
+        
+        .prop-icons span:hover {
+            background: var(--primary);
+            color: white;
+            transform: scale(1.1);
+        }
+
+        /* Dropdown */
+        .dropdown { position: relative; }
+        .dropbtn {
+            background: var(--glass);
+            color: var(--text-primary);
+            padding: 8px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            cursor: pointer;
+            width: 130px;
+            display: flex; justify-content: space-between; align-items: center;
+            transition: 0.2s;
+        }
+
+        .dropbtn:hover { border-color: var(--primary); background: var(--bg-hover); }
+
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            right: 0; top: calc(100% + 5px);
+            background: var(--bg-card);
+            backdrop-filter: var(--glass-blur);
+            min-width: 150px;
+            box-shadow: var(--shadow);
+            z-index: 100;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .dropdown-content button {
+            color: var(--text-primary);
+            padding: 12px 16px;
+            width: 100%;
+            text-align: left;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .dropdown-content button:hover {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .dropdown:hover .dropdown-content { display: block; }
+
+        /* Floating Action Bar */
+        .action-bar {
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            backdrop-filter: var(--glass-blur);
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            display: flex;
+            gap: 10px;
+            box-shadow: var(--shadow);
+            z-index: 600;
+        }
+
+        .action-btn {
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid transparent;
+            padding: 10px 20px;
+            border-radius: 14px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 700;
+            display: flex; align-items: center; gap: 10px;
+            transition: 0.2s;
+        }
+
+        .action-btn:hover {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 15px var(--primary-glow);
+        }
+
+        /* Empty State */
+        .empty-state {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            display: flex; flex-direction: column; align-items: center; gap: 25px;
+            pointer-events: none;
+            opacity: 0.5;
+        }
+
+        .empty-state svg { width: 140px; height: 140px; }
+
+        /* Modals */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+            justify-content: center; align-items: center;
+            z-index: 2000;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            backdrop-filter: var(--glass-blur);
+            width: 380px;
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            overflow: hidden;
+            animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes modalPop { from { transform: scale(0.9) translateY(20px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+
+        .modal-header {
+            padding: 20px 25px;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            color: white;
+            font-size: 16px;
+            font-weight: 800;
+            display: flex; justify-content: space-between;
+        }
+
+        .modal-body { padding: 25px; }
+
+        .modal-footer {
+            padding: 20px 25px;
+            background: rgba(0,0,0,0.05);
+            display: flex; justify-content: flex-end; gap: 12px;
+        }
+
+        .modal-btn {
+            padding: 10px 24px;
+            border-radius: 14px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 700;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            transition: 0.2s;
+        }
+
+        .modal-btn.primary {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .modal-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+        .text-input {
+            width: 100%;
+            padding: 14px 18px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: rgba(0,0,0,0.1);
+            color: var(--text-primary);
+            margin-top: 15px;
+            outline: none;
+            font-weight: 600;
+        }
+
+        .text-input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-glow); }
+
+        #patternCanvas {
+            background: rgba(15, 23, 42, 0.9);
+            border-radius: 20px;
+            margin-top: 10px;
+            border: 1px solid var(--border);
+        }
+    </style>
+</head>
+<body data-theme="dark">
+    <div class="mesh-bg"></div>
+    
+    <!-- Titlebar -->
+    <div class="titlebar">
+        <div class="titlebar-title">
+            <span style="color: var(--primary);">🛡️</span> FolderGuard <span style="background: var(--primary); padding: 2px 8px; border-radius: 8px; font-size: 10px; margin-left: 8px; color: white;">SECURE CORE</span>
+        </div>
+        <div style="display: flex; align-items: center;">
+            <button class="theme-toggle" onclick="toggleTheme()">🌓 Toggle Vision</button>
+            <div class="window-controls">
+                <button onclick="ipcRenderer.send('window-minimize')">&#8722;</button>
+                <button onclick="ipcRenderer.send('window-maximize')">&#9723;</button>
+                <button class="close-btn" onclick="ipcRenderer.send('window-close')">&#10005;</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Navigation Header -->
+    <div class="header">
+        <button class="tab-btn active" id="btn-tab-hide" onclick="switchTab('hide', event)">
+            <span>👁️‍🗨️</span> Hide
+        </button>
+        <button class="tab-btn" id="btn-tab-encryption" onclick="switchTab('encryption', event)">
+            <span>📄</span> Encryption
+        </button>
+        <button class="tab-btn" id="btn-tab-lock" onclick="switchTab('lock', event)">
+            <span>🔒</span> Lock
+        </button>
+    </div>
+
+    <!-- Main Views -->
+    <div class="content">
+        <!-- Hide Tab -->
+        <div id="tab-hide" class="tab-content active">
+            <div class="data-header">
+                <div>Resource Name</div>
+                <div>Access Key</div>
+                <div>Status</div>
+                <div>Operation</div>
+            </div>
+            <div class="data-list" id="hide-list"></div>
+            <div class="empty-state" id="empty-hide">
+                <svg viewBox="0 0 100 100"><defs><linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:var(--primary);stop-opacity:1"/><stop offset="100%" style="stop-color:var(--secondary);stop-opacity:1"/></linearGradient></defs><path d="M10,30 L40,30 L45,35 L90,35 L90,80 L10,80 Z" fill="url(#g1)" opacity="0.2" stroke="var(--primary)" stroke-width="2"/><path d="M10,35 L90,35 L90,80 L10,80 Z" fill="url(#g1)" stroke="var(--primary)" stroke-width="1"/><circle cx="50" cy="57" r="8" fill="white" opacity="0.5"/></svg>
+                <p>Drop items to vanish them from the OS.</p>
+            </div>
+        </div>
+
+        <!-- Encryption Tab -->
+        <div id="tab-encryption" class="tab-content">
+            <div class="data-header">
+                <div>Resource Name</div>
+                <div>Encryption</div>
+                <div>Status</div>
+                <div>Operation</div>
+            </div>
+            <div class="data-list" id="encryption-list"></div>
+            <div class="empty-state" id="empty-encryption">
+                <svg viewBox="0 0 100 100"><path d="M50,15 L80,35 L80,75 L50,95 L20,75 L20,35 Z" fill="none" stroke="var(--primary)" stroke-width="2" stroke-dasharray="4 2"/><path d="M50,25 L70,40 L70,70 L50,85 L30,70 L30,40 Z" fill="var(--primary)" opacity="0.3"/></svg>
+                <p>Deploy AES-256 shields here.</p>
+            </div>
+        </div>
+
+        <!-- Lock Tab -->
+        <div id="tab-lock" class="tab-content">
+            <div class="data-header" style="grid-template-columns: 2fr 1fr 1fr 1fr 1fr;">
+                <div>Resource Name</div>
+                <div>Auth Mode</div>
+                <div>ACL</div>
+                <div>Status</div>
+                <div>Operation</div>
+            </div>
+            <div class="data-list" id="lock-list"></div>
+            <div class="empty-state" id="empty-lock">
+                <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="35" fill="none" stroke="var(--primary)" stroke-width="2"/><path d="M40,50 L50,40 L60,50 L50,60 Z" fill="var(--primary)"/></svg>
+                <p>Apply advanced access control protocols.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Action Command Bar -->
+    <div class="action-bar">
+        <button class="action-btn" onclick="addItem('file')"><span>📄</span> Add File</button>
+        <span style="width: 1px; background: var(--border); margin: 5px 0;"></span>
+        <button class="action-btn" onclick="addItem('folder')"><span>📁</span> Add Folder</button>
+    </div>
+
+    <!-- Properties Modal -->
+    <div class="modal" id="propModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>Access Protocols</span>
+                <span style="cursor:pointer" onclick="closeModals()">✕</span>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="propPath">
+                <div class="prop-grid">
+                    <label class="checkbox-label"><input type="checkbox" id="propRead"> Read</label>
+                    <label class="checkbox-label"><input type="checkbox" id="propWrite"> Write</label>
+                    <label class="checkbox-label"><input type="checkbox" id="propRename"> Rename</label>
+                    <label class="checkbox-label"><input type="checkbox" id="propDelete"> Delete</label>
+                    <label class="checkbox-label"><input type="checkbox" id="propExecute"> Execute</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn primary" onclick="saveProperties()">Update Protocol</button>
+                <button class="modal-btn" onclick="closeModals()">Abort</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Password Prompt Modal -->
+    <div class="modal" id="pwdModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>Security Directive</span>
+                <span style="cursor:pointer" onclick="closeModals()">✕</span>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 13px; margin-bottom: 20px;" id="pwdPromptText">Initialize security sequence:</p>
+                <div id="authModeSelector">
+                    <button class="modal-btn" onclick="selectAuthMode('password')" id="btn-mode-password">Password</button>
+                    <button class="modal-btn" onclick="selectAuthMode('pin')" id="btn-mode-pin">PIN</button>
+                    <button class="modal-btn" onclick="selectAuthMode('pattern')" id="btn-mode-pattern">Pattern</button>
+                    <button class="modal-btn" onclick="selectAuthMode('windows-hello')" id="btn-mode-windows-hello">Biometric</button>
+                </div>
+                
+                <input type="hidden" id="pwdAction">
+                <input type="hidden" id="pwdPath">
+                <input type="hidden" id="pwdType">
+                <input type="hidden" id="pwdModuleMode">
+                <input type="hidden" id="currentAuthMode" value="password">
+
+                <!-- Dynamic Auth Entry UI -->
+                <div id="auth-entry-container">
+                    <input type="password" id="pwdField" class="text-input" placeholder="Security Key...">
+                    <div id="pinField" style="display: none;">
+                        <input type="password" id="pinInput" class="text-input" placeholder="____" maxlength="6" style="text-align: center; font-size: 24px; letter-spacing: 10px;">
+                    </div>
+                    <div id="patternField" style="display: none; text-align: center;">
+                        <canvas id="patternCanvas" width="240" height="240"></canvas>
+                        <input type="hidden" id="patternValue">
+                        <button class="modal-btn" style="margin-top: 15px; font-size: 11px;" onclick="resetPattern()">Purge Pattern</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn primary" onclick="submitPassword()">Confirm Authorization</button>
+                <button class="modal-btn" onclick="closeModals()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+
+        let currentTab = 'hide';
+        let allItems = [];
+
+        // Theme management
+        function toggleTheme() {
+            const current = document.body.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            document.body.setAttribute('data-theme', next);
+            localStorage.setItem('folderguard_theme', next);
+            updateThemeButtonText(next);
+        }
+
+        function updateThemeButtonText(theme) {
+            const btn = document.querySelector('.theme-toggle');
+            if (theme === 'dark') {
+                btn.innerHTML = '🌙 Dark Vision';
+            } else {
+                btn.innerHTML = '🌞 Light Vision';
+            }
+        }
+        
+        const savedTheme = localStorage.getItem('folderguard_theme') || 'dark';
+        document.body.setAttribute('data-theme', savedTheme);
+        window.addEventListener('DOMContentLoaded', () => updateThemeButtonText(savedTheme));
+
+        function switchTab(tabId, ev) {
+            currentTab = tabId;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            const activeBtn = document.getElementById(`btn-tab-${tabId}`);
+            if (activeBtn) activeBtn.classList.add('active');
+            
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            renderData();
+        }
+
+        async function loadItems() {
+            allItems = await ipcRenderer.invoke('get-items');
+            renderData();
+        }
+
+        function renderData() {
+            const listContainer = document.getElementById(`${currentTab}-list`);
+            const emptyState = document.getElementById(`empty-${currentTab}`);
+            
+            const filtered = allItems.filter(item => {
+                if (currentTab === 'encryption') return item.isEncrypted === true;
+                if (currentTab === 'lock') return item.permissions && item.permissions.length > 0 && !item.isHidden;
+                if (currentTab === 'hide') return item.isHidden === true;
+                return false;
+            });
+
+            listContainer.innerHTML = '';
+            
+            if (filtered.length === 0) {
+                emptyState.style.display = 'flex';
+            } else {
+                emptyState.style.display = 'none';
+                filtered.forEach(item => {
+                    const row = document.createElement('div');
+                    row.className = 'data-row';
+                    
+                    let authIcon = '🔒';
+                    if (item.authType === 'pin') authIcon = '🔢';
+                    if (item.authType === 'pattern') authIcon = '🕸️';
+                    if (item.authType === 'windows-hello') authIcon = '🖥️';
+                    
+                    if (currentTab === 'lock') {
+                        row.style.gridTemplateColumns = '2fr 1fr 1fr 1fr 1fr';
+                        row.innerHTML = `
+                            <div class="path-cell">📁 ${item.name}</div>
+                            <div><span style="color: var(--primary)">${authIcon} Encured</span></div>
+                            <div class="prop-icons">
+                                <span title="Policies" onclick="openProps('${item.path.replace(/\\/g, '\\\\')}')">🛡️</span>
+                            </div>
+                            <div><span class="status-badge ${item.status}">${item.status === 'locked' ? 'Protected' : 'Accessible'}</span></div>
+                            <div class="dropdown">
+                                <button class="dropbtn">Command <span>▼</span></button>
+                                <div class="dropdown-content">
+                                    <button onclick="promptAction('unlock', '${item.path.replace(/\\/g, '\\\\')}')">Open Source</button>
+                                    <button onclick="promptAction('remove', '${item.path.replace(/\\/g, '\\\\')}')">Purge Security</button>
+                                </div>
+                            </div>
+                        `;
+                    } else if (currentTab === 'hide') {
+                        row.innerHTML = `
+                            <div class="path-cell">${item.type === 'folder' ? '📁' : '📄'} ${item.name}</div>
+                            <div><span style="color: var(--primary)">${authIcon} Hidden</span></div>
+                            <div><span class="status-badge ${item.status}">${item.status === 'locked' ? 'Invisible' : 'Revealed'}</span></div>
+                            <div class="dropdown">
+                                <button class="dropbtn">Command <span>▼</span></button>
+                                <div class="dropdown-content">
+                                    <button onclick="promptAction('unlock', '${item.path.replace(/\\/g, '\\\\')}')">Reveal</button>
+                                    <button onclick="promptAction('remove', '${item.path.replace(/\\/g, '\\\\')}')">Restore visibility</button>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        // Encryption
+                        row.innerHTML = `
+                            <div class="path-cell">📄 ${item.name}</div>
+                            <div><span style="color: var(--primary)">🔑 AES-256</span></div>
+                            <div><span class="status-badge ${item.status}">${item.status === 'locked' ? 'Encrypted' : 'Decrypted'}</span></div>
+                            <div class="dropdown">
+                                <button class="dropbtn">Command <span>▼</span></button>
+                                <div class="dropdown-content">
+                                    <button onclick="promptAction('unlock', '${item.path.replace(/\\/g, '\\\\')}')">Unlock Shield</button>
+                                    <button onclick="promptAction('remove', '${item.path.replace(/\\/g, '\\\\')}')">Decrypt File</button>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    listContainer.appendChild(row);
+                });
+            }
+        }
+
+        // Action routing
+        async function addItem(type) {
+            const path = await ipcRenderer.invoke('select-item', type);
+            if (!path) return;
+            
+            document.getElementById('pwdAction').value = 'add';
+            document.getElementById('pwdPath').value = path;
+            document.getElementById('pwdType').value = type;
+            document.getElementById('pwdModuleMode').value = currentTab;
+            
+            const actionIntent = currentTab === 'encryption' ? 'Encrypt' : (currentTab === 'lock' ? 'Lock' : 'Hide');
+            document.getElementById('pwdPromptText').innerHTML = `Secure this ${type} ("${path.split('\\').pop()}"): <br><span style="color: var(--primary); font-weight: 600;">${actionIntent}ing...</span>`;
+            
+            // Show Auth Mode selector on add
+            document.getElementById('authModeSelector').style.display = currentTab === 'encryption' ? 'none' : 'flex';
+            selectAuthMode('password'); // reset default
+
+            document.getElementById('pwdModal').style.display = 'flex';
+            document.getElementById('pwdField').focus();
+        }
+
+        function selectAuthMode(mode) {
+            document.getElementById('currentAuthMode').value = mode;
+            document.getElementById('pwdField').style.display = mode === 'password' ? 'block' : 'none';
+            document.getElementById('pinField').style.display = mode === 'pin' ? 'block' : 'none';
+            document.getElementById('patternField').style.display = mode === 'pattern' ? 'block' : 'none';
+            
+            // Toggle button styles
+            ['password', 'pin', 'pattern', 'windows-hello'].forEach(m => {
+                const btn = document.getElementById(`btn-mode-${m}`);
+                if (btn) {
+                    btn.style.background = m === mode ? 'var(--bg-hover)' : 'var(--bg-content)';
+                    btn.style.borderColor = m === mode ? 'var(--primary)' : 'var(--border)';
+                }
+            });
+
+            if (mode === 'password') document.getElementById('pwdField').focus();
+            if (mode === 'pin') document.getElementById('pinInput').focus();
+            if (mode === 'pattern') initPatternLock();
+        }
+
+        let patternPoints = [];
+        let drawing = false;
+
+        function initPatternLock() {
+            const canvas = document.getElementById('patternCanvas');
+            const ctx = canvas.getContext('2d');
+            const size = 200;
+            const points = [];
+            const radius = 8;
+            const gap = size / 4;
+
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    points.push({ x: gap + j * gap, y: gap + i * gap, id: i * 3 + j });
+                }
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, size, size);
+                points.forEach(p => {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+                    ctx.fill();
+                    if (patternPoints.includes(p.id)) {
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, radius + 2, 0, Math.PI * 2);
+                        ctx.fillStyle = '#06b6d4';
+                        ctx.fill();
+                    }
+                });
+
+                if (patternPoints.length > 0) {
+                    ctx.beginPath();
+                    ctx.strokeStyle = '#06b6d4';
+                    ctx.lineWidth = 4;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.moveTo(points[patternPoints[0]].x, points[patternPoints[0]].y);
+                    for (let i = 1; i < patternPoints.length; i++) {
+                        ctx.lineTo(points[patternPoints[i]].x, points[patternPoints[i]].y);
+                    }
+                    ctx.stroke();
+                }
+            }
+
+            canvas.onmousedown = (e) => { drawing = true; patternPoints = []; draw(); };
+            canvas.onmousemove = (e) => {
+                if (!drawing) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                points.forEach(p => {
+                    const dist = Math.sqrt((x - p.x) ** 2 + (y - p.y) ** 2);
+                    if (dist < 20 && !patternPoints.includes(p.id)) {
+                        patternPoints.push(p.id);
+                        draw();
+                    }
+                });
+            };
+            window.onmouseup = () => { 
+                if (drawing) {
+                    drawing = false;
+                    document.getElementById('patternValue').value = patternPoints.join('-');
+                }
+            };
+            draw();
+        }
+
+        function resetPattern() {
+            patternPoints = [];
+            document.getElementById('patternValue').value = '';
+            initPatternLock();
+        }
+
+        function promptAction(action, path) {
+            document.getElementById('pwdAction').value = action;
+            document.getElementById('pwdPath').value = path;
+            
+            // For unlock/remove, we show the auth type needed by fetching item status
+            const item = allItems.find(i => i.path === path);
+            const mode = item ? (item.authType || 'password') : 'password';
+            
+            document.getElementById('authModeSelector').style.display = 'none'; // hide selector on unlock
+            selectAuthMode(mode);
+            
+            let actionIntent = action === 'unlock' ? 'Unlock' : (action === 'remove' ? 'Remove' : action);
+            if (currentTab === 'encryption' && action === 'remove') actionIntent = 'Decrypt';
+            if (currentTab === 'hide' && action === 'remove') actionIntent = 'Unhide';
+            if (currentTab === 'lock' && action === 'remove') actionIntent = 'Unlock & Remove';
+            if (currentTab === 'lock' && action === 'unlock') actionIntent = 'Unlock Temporarily';
+            if (currentTab === 'encryption' && action === 'unlock') actionIntent = 'Unlock (30s)';
+            if (currentTab === 'hide' && action === 'unlock') actionIntent = 'Open/View';
+
+            document.getElementById('pwdPromptText').innerHTML = `<span style="font-size: 14px;">Action: <span style="color: var(--primary); font-weight: 600;">${actionIntent}</span></span><br>Enter your security ${mode}:`;
+            document.getElementById('pwdModal').style.display = 'flex';
+        }
+
+        async function submitPassword() {
+            const mode = document.getElementById('currentAuthMode').value;
+            let pwd = document.getElementById('pwdField').value;
+            if (mode === 'pin') pwd = document.getElementById('pinInput').value;
+            if (mode === 'pattern') pwd = document.getElementById('patternValue').value;
+            if (mode === 'windows-hello') pwd = 'WINDOWS_HELLO_SECRET'; // Placeholder for biometrics
+
+            const path = document.getElementById('pwdPath').value;
+            const action = document.getElementById('pwdAction').value;
+            
+            if (!pwd && mode !== 'windows-hello') return alert(`${mode} is required`);
+            
+            if (action === 'add') {
+                const type = document.getElementById('pwdType').value;
+                const moduleMode = document.getElementById('pwdModuleMode').value;
+                
+                const permissions = moduleMode === 'lock' ? ['F'] : (moduleMode === 'hide' ? ['F'] : []);
+                const isEncrypted = moduleMode === 'encryption';
+                const isHidden = moduleMode === 'hide';
+                
+                await ipcRenderer.invoke('save-item', { 
+                    itemPath: path, type, password: pwd, permissions, isEncrypted, isHidden, authType: mode 
+                });
+            } else if (action === 'unlock') {
+                const res = await ipcRenderer.invoke('unlock-item', { path, password: pwd });
+                if (!res.success) return alert(res.message);
+            } else if (action === 'remove') {
+                const res = await ipcRenderer.invoke('unlock-item', { path, password: pwd });
+                if (!res.success) return alert("Wrong security credential, cannot unprotect.");
+                await ipcRenderer.invoke('remove-item', path);
+            }
+            
+            closeModals();
+            loadItems();
+        }
+
+        // Properties Modal
+        function openProps(path) {
+            document.getElementById('propPath').value = path;
+            const item = allItems.find(i => i.path === path);
+            
+            const perms = item.permissions || [];
+            const isF = perms.includes('F');
+            
+            document.getElementById('propRead').checked = isF || perms.includes('R');
+            document.getElementById('propWrite').checked = isF || perms.includes('W');
+            document.getElementById('propRename').checked = isF || perms.includes('W');
+            document.getElementById('propDelete').checked = isF || perms.includes('D');
+            document.getElementById('propExecute').checked = isF || perms.includes('R');
+            
+            document.getElementById('propModal').style.display = 'flex';
+        }
+        
+        async function saveProperties() {
+            const path = document.getElementById('propPath').value;
+            let permissions = [];
+            
+            if (document.getElementById('propRead').checked || document.getElementById('propExecute').checked) permissions.push('R');
+            if (document.getElementById('propWrite').checked || document.getElementById('propRename').checked) permissions.push('W');
+            if (document.getElementById('propDelete').checked) permissions.push('D');
+            
+            if (permissions.length === 3) permissions = ['F'];
+
+            await ipcRenderer.invoke('update-permissions', { path, permissions });
+            closeModals();
+            loadItems();
+        }
+
+        function closeModals() {
+            document.getElementById('pwdModal').style.display = 'none';
+            document.getElementById('propModal').style.display = 'none';
+            document.getElementById('pwdField').value = '';
+            document.getElementById('pinInput').value = '';
+            document.getElementById('patternValue').value = '';
+            if (patternPoints) patternPoints = [];
+        }
+
+        ipcRenderer.on('refresh-items', loadItems);
+
+        // Drag & Drop
+        window.ondragover = () => { return false; };
+        window.ondragleave = () => { return false; };
+        window.ondragend = () => { return false; };
+        window.ondrop = (e) => {
+            e.preventDefault();
+            for (let f of e.dataTransfer.files) {
+                const type = f.path.indexOf('.') === -1 ? 'folder' : 'file'; // rough heuristic
+                // Automatically trigger add on the dropped item
+                document.getElementById('pwdAction').value = 'add';
+                document.getElementById('pwdPath').value = f.path;
+                document.getElementById('pwdType').value = type;
+                document.getElementById('pwdModuleMode').value = currentTab;
+                
+                document.getElementById('pwdPromptText').innerText = `Set password to secure:`;
+                document.getElementById('pwdModal').style.display = 'flex';
+                document.getElementById('pwdField').focus();
+                break; // Handle single drop for simplicity
+            }
+            return false;
+        };
+
+        loadItems();
+    </script>
+</body>
+</html>
